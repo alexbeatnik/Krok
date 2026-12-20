@@ -1,0 +1,19 @@
+@title: Каталог і довідник
+@context: Пошук уроків і довідка.
+@tags: smoke
+
+STEP 1: Головний екран
+    NAVIGATE to krok://app/#/
+    WAIT FOR 'Програма курсу' to be visible
+
+STEP 2: Пошук
+    CLICK the 'TypeScript' button
+    FILL 'Знайти урок' field with 'Масиви'
+    VERIFY that 'Масиви' is present
+
+STEP 3: Довідка
+    CLICK the 'Довідник' link
+    FILL 'Пошук у довіднику' field with 'Locator'
+    WAIT FOR 'Locator' to be visible
+
+DONE.

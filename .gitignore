@@ -1,0 +1,9 @@
+node_modules/
+dist/
+tools/manul/screenshots/
+tools/manul/reports/
+tools/manul/pages/
+tools/manul/generated/
+
+app/ui.js
+.DS_Store

@@ -1,0 +1,30 @@
+@title: Перше заняття
+@context: Помилка у відповіді, підказка, розв’язок та збереження прогресу.
+@tags: smoke
+
+STEP 1: Навчання
+    NAVIGATE to krok://app/#/
+    WAIT FOR 'Програма курсу' to be visible
+    CLICK the 'Почати урок' link
+    VERIFY that 'Перша змінна' is present
+    CLICK the 'Запустити' button
+    WAIT FOR 'Код виконано' to be visible
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Є розбіжності' to be visible
+
+STEP 2: Підказки
+    CLICK the 'Підказка' button
+    VERIFY that 'Ще один крок' is present
+    CLICK the 'Закрити' button
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+
+STEP 3: Прогрес
+    CLICK the 'Далі' link
+    VERIFY that 'Кількість спроб' is present
+    CLICK the 'Мій прогрес' link
+    VERIFY that 'Виконано 1 вправа' is present
+
+DONE.

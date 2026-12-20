@@ -1,0 +1,26 @@
+@title: Вбудована кав’ярня
+@context: Переконатися, що код виконується і результат зарахований.
+@tags: smoke
+
+STEP 1: Відкрити браузер
+    NAVIGATE to krok://app/#/
+    CLICK the 'Playwright' button
+    CLICK the 'Почати урок' link
+    WAIT FOR 'Перша перевірка' to be visible
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Є розбіжності' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+
+STEP 2: Повне замовлення
+    NAVIGATE to krok://app/#/task/pw-9-6
+    WAIT FOR 'Фінальна перевірка' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+    VERIFY that 'Виконано дій і перевірок · 8' is present
+
+DONE.
