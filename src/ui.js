@@ -463,7 +463,7 @@ function editor() {
         ? yaml()
         : task.track === 'sql'
           ? sql({ dialect: SQLite })
-          : task.track === 'git' && activeFile === 'README.md'
+          : task.track === 'git' && ['README.md', '.gitignore'].includes(activeFile)
             ? []
             : task.track === 'git'
               ? StreamLanguage.define(shell)
@@ -656,6 +656,7 @@ function lesson() {
           orders: 'Відправлення',
           board: 'Мої справи',
           desk: 'Desk · API',
+          studio: 'Кабінет',
           profile: 'Мій профіль',
         }[t.site] +
         btn('resetSite', icon(RefreshCw, 16), 'square', 'Оновити сайт') +
@@ -893,7 +894,20 @@ async function reference() {
           ...l.steps,
           l.pitfall,
           ...l.tasks.map(
-            (t) => '## ' + t.title + '\n' + t.goal + '\n\n' + t.why + '\n\n```ts\n' + t.solution + '\n```',
+            (t) =>
+              '## ' +
+              t.title +
+              '\n' +
+              t.goal +
+              '\n\n' +
+              t.why +
+              '\n\n```ts\n' +
+              (t.answers
+                ? Object.entries(t.answers)
+                    .map(([file, src]) => '// ' + file + '\n' + src)
+                    .join('\n\n')
+                : t.solution) +
+              '\n```',
           ),
         ].join('\n\n'),
       }))

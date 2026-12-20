@@ -9,6 +9,8 @@ interface Client {
 }
 interface Route {fetch():Promise<ApiResponse>;fulfill(o:{response?:ApiResponse,status?:number,json:unknown}):Promise<void>;abort():Promise<void>;continue():Promise<void>}
 interface BrowserPage extends Find {
+  context():{storageState():Promise<{cookies:unknown[],origins:{origin:string,localStorage:{name:string,value:string}[]}[]}>}
+  waitForEvent(event:'download'):Promise<{suggestedFilename():string}>
   goto(url:string):Promise<void>
   waitForURL(url:string):Promise<void>
   waitForLoadState(state?:"load"|"domcontentloaded"):Promise<void>
@@ -66,6 +68,11 @@ const response=r=>({status:()=>r.status,ok:()=>r.status>=200&&r.status<300,json:
 const command=async(kind,method,args=[])=>JSON.parse(await __run(JSON.stringify([kind,method,args,false,phase])))
 for(const method of ["get","post","patch","delete"])request[method]=async(url,options)=>response(await command("api",method,[url,options?.data]))
 for(const method of ["goto","waitForURL","waitForLoadState"])page[method]=async(...args)=>{await command("page",method,args)}
+page.context=()=>({storageState:()=>command('page','storageState')})
+page.waitForEvent=event=>{
+  const start=command('page','waitForEvent',[event])
+  return {then(resolve,reject){return start.then(i=>command('page','download',[i])).then(name=>({suggestedFilename:()=>name})).then(resolve,reject)}}
+}
 page.reload=async()=>{await command("page","reload")}
 const waits=[]
 globalThis.__receive=(i,data)=>waits[i](response(data))

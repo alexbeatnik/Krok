@@ -5,4 +5,5 @@ export const speeds = [
   [0, 'Миттєво'],
 ]
 export const defaultSpeed = 350
+/** @param {unknown} value @returns {value is 0 | 350 | 750} */
 export const validSpeed = (value) => speeds.some(([ms]) => value === ms)

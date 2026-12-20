@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
+  /><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --accent: #8b4829;
+      margin: 0;
+      color: #202622;
+      background: #faf9f6;
+      font: 14px system-ui;
+    }
+    main {
+      max-width: 660px;
+      padding: 17px;
+      margin: auto;
+    }
+    header,
+    li,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header,
+    li {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+    }
+    h1:before {
+      content: '✦';
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 1px solid #d3d5d2;
+      background: white;
+      padding: 8px 11px;
+      border-radius: 8px;
+      min-width: 0;
+    }
+    input:not([type='checkbox']),
+    select {
+      width: 100%;
+      margin: 5px 0 9px;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      white-space: nowrap;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    button:hover {
+      filter: brightness(1.17);
+    }
+    input[type='checkbox'] {
+      accent-color: var(--accent);
+    }
+    label {
+      font-size: 13px;
+      flex: 1;
+    }
+    ul {
+      padding: 0;
+      margin: 9px 0;
+    }
+    li,
+    article {
+      background: white;
+      border: 1px solid #e6e4df;
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin: 6px 0;
+    }
+    strong {
+      margin-right: auto;
+    }
+    small {
+      font-size: 12px;
+      color: #636960;
+    }
+    output {
+      display: block;
+      background: color-mix(in srgb, var(--accent) 10%, white);
+      color: var(--accent);
+      font-weight: 600;
+      padding: 9px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+    p {
+      margin: 10px 0;
+    }
+    [hidden] {
+      display: none;
+    }
+    *:focus {
+      outline: 2px solid #f39d27;
+      outline-offset: 1px;
+    }</style
+  ><title>Зерно</title>
+  <main>
+    <header><h1 id="title">Зерно</h1></header>
+    <p><input id="search" placeholder="Знайти напій" aria-label="Пошук" /></p>
+    <ul>
+      <li id="row0">
+        <strong id="item0">Лате</strong><small>70 ₴</small
+        ><button id="buy0" data-testid="buy-0" title="Додати Лате">Додати</button>
+      </li>
+      <li id="row1">
+        <strong id="item1">Еспресо</strong><small>45 ₴</small
+        ><button id="buy1" data-testid="buy-1" title="Додати Еспресо">Додати</button>
+      </li>
+      <li id="row2">
+        <strong id="item2">Какао</strong><small>60 ₴</small
+        ><button id="buy2" data-testid="buy-2" title="Додати Какао">Додати</button>
+      </li>
+    </ul>
+    <section>
+      <button id="clear">Очистити</button><button id="order" disabled>Замовити</button
+      ><b id="sum" data-testid="sum">0 ₴</b>
+    </section>
+    <output id="status">Кошик порожній</output>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      say = (text) => (el('status').textContent = text)
+    let total = 0
+    function update() {
+      el('sum').textContent = total + ' ₴'
+      el('order').disabled = !total
+    }
+    ;['Лате', 'Еспресо', 'Какао'].forEach(
+      (x, i) =>
+        (el('buy' + i).onclick = () => {
+          total += [70, 45, 60][i]
+          update()
+          say('Додано: ' + x)
+        }),
+    )
+    el('clear').onclick = () => {
+      total = 0
+      update()
+      say('Кошик порожній')
+    }
+    el('order').onclick = () => {
+      say('Готуємо…')
+      el('order').disabled = true
+      setTimeout(() => say('Замовлення прийнято'), 450)
+    }
+    el('search').oninput = (e) => {
+      for (const li of document.querySelectorAll('li'))
+        li.hidden = !li.innerText.toLowerCase().includes(e.target.value.toLowerCase())
+    }
+  </script>
+</html>

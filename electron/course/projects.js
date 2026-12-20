@@ -1,8 +1,21 @@
-import { pwLessons, ordersLesson } from './pw.js'
+/**
+ * @typedef {object} VerificationStep
+ * @property {string} method
+ * @property {string} explain
+ * @property {string} [id]
+ * @property {unknown} [arg]
+ * @property {string} [url]
+ * @property {number} [status]
+ * @property {string} [phase]
+ * @property {string} [title]
+ * @property {string} [mode]
+ * @property {unknown} [expected]
+ */
+export const projectLessons = []
 let lesson
 function chapter(site, title, caption, art, intro, example, steps, pitfall) {
   lesson = { site, title, caption, art, intro, example, steps, pitfall, tasks: [] }
-  pwLessons.push(lesson)
+  projectLessons.push(lesson)
 }
 // A marked section is editable starter work. Solutions replace all portions together.
 const gap = (code) => '«' + code + '»'
@@ -428,7 +441,9 @@ for (const [i, [title, desc]] of [
         (i >= 4 ? '\n  ' + get + '\n  expect(r.status()).toBe(404);' : ''),
     ) +
     '\n});\n\n'
-  let body, verify
+  let body
+  /** @type {VerificationStep[]} */
+  let verify
   if (i === 0) {
     body = get + '\nexpect((await r.json()).title).toBe("Реліз");'
     verify = [read(2), check(name)]
@@ -526,6 +541,7 @@ for (const [i, [title, goal, mode, msg, code]] of [
     '(' +
     (code ? '{ status: ' + code + ', json: { title: "Макет" } }' : '') +
     '));'
+  /** @type {VerificationStep[]} */
   const verify = [
     event('route', mode),
     ...(i === 5 ? [event('unroute')] : []),
@@ -1108,4 +1124,3 @@ configure(
     use: { trace: 'retain-on-failure', video: 'retain-on-failure', screenshot: 'only-on-failure' },
   },
 )
-ordersLesson()

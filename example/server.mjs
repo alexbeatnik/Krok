@@ -1,5 +1,16 @@
 import { createServer } from 'node:http'
 createServer((req, res) => {
+  if (req.url === '/session') {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'")
+    return res.end(`<!doctype html><html lang="uk"><meta charset="utf-8"><title>Навчальна сесія</title>
+    <main><button>Увійти</button><output></output></main>
+    <script>
+    function show(){document.querySelector('output').textContent=localStorage.getItem('role')==='tester'?'Тестувальник':'Гість'}
+    document.querySelector('button').onclick=()=>{localStorage.setItem('role','tester');show()}
+    show()
+    </script></html>`)
+  }
   if (req.url === '/api/profile') {
     res.setHeader('Content-Type', 'application/json')
     return res.end(JSON.stringify({ name: 'Оля', active: true }))

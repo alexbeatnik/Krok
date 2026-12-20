@@ -1,0 +1,27 @@
+@title: Перехід до Promise і повернення до уроку помилок
+@context: Збережені URL старих вправ мають працювати після вставки двох нових уроків.
+@tags: smoke
+
+STEP 1: Відмова Promise
+    NAVIGATE to krok://app/#/task/ts-25-5
+    WAIT FOR 'Перехопи відмову' to be visible
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Не вдалося виконати' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+    CLICK the 'Далі' link
+    WAIT FOR 'Очищення у finally' to be visible
+
+STEP 2: Від подій до повторів
+    NAVIGATE to krok://app/#/task/ts-26-6
+    WAIT FOR 'Спочатку очікування, потім клік' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+    CLICK the 'Далі' link
+    WAIT FOR 'Помилки та повтори' to be visible
+
+DONE.

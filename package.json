@@ -12,6 +12,7 @@
     "bundle": "node tools/bundle.js",
     "build:mac": "npm run bundle && electron-builder --mac dir",
     "ui": "npm test --",
+    "typecheck": "tsc -p tsconfig.course.json",
     "test:unit": "node --test test/*.test.js",
     "test:course": "npm test -- --course"
   },

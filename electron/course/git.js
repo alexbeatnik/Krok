@@ -352,3 +352,47 @@ chapter(
 const historyLesson = gitLessons.at(-1)
 historyLesson.schema = 'Start → Practice (main)\nStart → API (feature, HEAD)\nЧиста робоча папка'
 for (const task of historyLesson.tasks) task.diverged = true
+
+chapter(
+  'Правила .gitignore',
+  'Відокрем тести від локальних налаштувань та артефактів запуску.',
+  'list',
+  'Після запуску Playwright у робочій папці з’являються звіти й результати. Git показує їх як нові файли. Правила у .gitignore дозволяють залишити їх на диску й прибрати зі звичайного списку невідстежуваних змін.',
+  '# .gitignore\nplaywright-report/\n*.log\n!sample.log\n\n# Git\ngit status --short --ignored -uall',
+  [
+    'Працюй у двох вкладках. У .gitignore додай по одному правилу на рядок. У Git запиши команду перевірки. Обидві вкладки застосовуються за один запуск.',
+    'Кінцевий слеш позначає каталог. Зірочка в імені файлу замінює довільну послідовність символів у межах одного компонента шляху. Запис !sample.log після *.log повертає файл до видимих.',
+    'У короткому статусі !! позначає проігнорований шлях, ?? — новий невідстежуваний. Параметр -uall показує окремі файли в підкаталогах. Команда git check-ignore -v .env також показує рядок із правилом.',
+    'У цьому уроці README.md вже є в історії. Інші файли синтетичні. Перевір, що твій шаблон не приховав тест, зразок налаштувань чи сам .gitignore.',
+  ],
+  'Додавання правила не видаляє раніше закомічені дані. Не зберігай справжні токени у вправах. Якщо секрет уже опублікували, його потрібно відкликати.',
+  [
+    [
+      'Локальне середовище',
+      'У .gitignore виключи лише .env і виконай у Git команду git check-ignore -v .env. Файл .env.example залиш видимим.',
+      'git check-ignore -v .env',
+      'Точне ім’я .env відрізняється від маски .env*, яка приховає і зразок.',
+    ],
+    [
+      'Звіти запуску',
+      'Приховай лише каталоги playwright-report і test-results. Виведи git status --short --ignored -uall.',
+      'git status --short --ignored -uall',
+      'Постав слеш після назви кожного каталогу. Файл report.spec.ts має залишитися видимим.',
+    ],
+    [
+      'Виняток для зразка',
+      'Ігноруй усі файли з розширенням .log, окрім sample.log. Виконай git status --short --ignored -uall.',
+      'git status --short --ignored -uall',
+      'Останнє відповідне правило вирішує долю файлу. Додай виняток після шаблону.',
+    ],
+  ],
+)
+const ignores = gitLessons.at(-1)
+ignores.schema =
+  'main · README.md відстежується\nНові файли\n.env  .env.example  report.spec.ts\nplaywright-report/index.html\ntest-results/run/trace.zip\nrun.log  server.log  sample.log'
+for (const [i, task] of ignores.tasks.entries()) {
+  const rules = ['.env', 'playwright-report/\ntest-results/', '*.log\n!sample.log'][i]
+  task.files = { '.gitignore': '# Додай правила тут\n', Git: task.starter }
+  task.answers = { '.gitignore': rules + '\n', Git: task.solution }
+  task.ignore = true
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'"
+  />
+  <title>Кабінет</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font: 14px system-ui;
+      color: #123e38;
+      background: #f6f9f9;
+    }
+    main {
+      padding: 14px;
+    }
+    h1 {
+      font-size: 19px;
+      margin: 0 0 12px;
+    }
+    button,
+    a,
+    input {
+      font: inherit;
+      max-width: 100%;
+      color: inherit;
+    }
+    button,
+    a {
+      display: inline-block;
+      text-decoration: none;
+      background: #156651;
+      color: white;
+      padding: 8px 11px;
+      border: 0;
+      border-radius: 9px;
+      margin: 4px 0;
+      cursor: pointer;
+    }
+    input {
+      display: block;
+      margin-top: 8px;
+    }
+    section {
+      padding: 12px 0;
+      border-top: 1px solid #dbe4df;
+    }
+    output {
+      display: block;
+      min-height: 26px;
+      font-weight: 600;
+    }
+    .ticket {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      width: 208px;
+      height: 48px;
+      background: #fce5c5;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .paid {
+      background: #d2f1cd;
+      color: #1e5736;
+    }
+    small {
+      display: block;
+      margin: 6px 0;
+    }
+  </style>
+  <main>
+    <h1>Кабінет · Марта</h1>
+    <button id="login">Увійти</button>
+    <output id="status">Гість</output>
+    <section>
+      <label>Список замовлень<input type="file" id="upload" /></label>
+      <a href="report.csv" download="report.csv" id="download">Завантажити звіт</a>
+    </section>
+    <section>
+      <small>Еталон · paid.png</small>
+      <div class="ticket paid" id="expected"><span>Сплачено</span><b>120 ₴</b></div>
+      <small>Поточний стан</small>
+      <div class="ticket" id="ticket" data-testid="ticket"><span>Очікує</span><b>120 ₴</b></div>
+      <button id="pay">Сплатити</button>
+    </section>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id)
+    const say = (value) => (el('status').textContent = value)
+    localStorage.removeItem('role')
+    el('login').onclick = () => {
+      localStorage.setItem('role', 'tester')
+      say('Вітаю, Марто')
+    }
+    el('upload').onchange = async (e) => {
+      const file = e.target.files[0]
+      if (!file) return say('Без файлу')
+      const rows = (await file.text()).trim().split('\n').slice(1)
+      say(file.name + ' · ' + rows.length + ' записи')
+    }
+    el('pay').onclick = () => {
+      el('ticket').classList.add('paid')
+      el('ticket').firstElementChild.textContent = 'Сплачено'
+      say('Оплату прийнято')
+    }
+  </script>
+</html>

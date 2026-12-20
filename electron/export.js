@@ -14,6 +14,7 @@ export const exampleFiles = [
   'helpers/data.ts',
   'pages/Profile.ts',
   'tests/profile.spec.ts',
+  'tests/session.spec.ts',
 ]
 export async function saveExample(folder, files) {
   const dest = await mkdtemp(join(folder, 'krok-practice-'))

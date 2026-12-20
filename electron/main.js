@@ -71,7 +71,7 @@ function run(task, code, check, speed) {
         r.steps = lab.trace.map((x) => x.label)
         if (check)
           r.rows = task.verify
-            ? projectRows(task, lab.trace, code, lab.desk.items)
+            ? projectRows(task, lab.trace, code, lab.desk?.items ?? [])
             : checkPlan(task.plan, lab.trace)
       }
       r.ok = !!(check && !r.error && r.rows?.length && r.rows.every((x) => x.ok))

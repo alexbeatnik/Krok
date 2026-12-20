@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { isDeepStrictEqual, promisify } from 'node:util'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { existsSync } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
@@ -19,6 +19,8 @@ const executable = paths
 const allowedFiles = new Set(['README.md', 'test.ts', 'api.ts'])
 const forms = [
   /^status( --short| -s)?$/,
+  /^status --short --ignored -uall$/,
+  /^check-ignore -v \.env$/,
   /^diff( --cached| --staged| --name-only| --stat)?( README\.md| test\.ts)?$/,
   /^show --stat( HEAD)?$/,
   /^log( --oneline)?( main\.\.feature)?$/,
@@ -58,7 +60,7 @@ function parse(code) {
     return rest.startsWith('commit') ? ['commit', '-m', rest.slice(11, -1)] : rest.split(' ')
   })
 }
-async function simulate(commands, task, manual) {
+async function simulate(commands, task, files) {
   if (!executable)
     throw Error('Не знайдено Git. На macOS встанови Command Line Tools командою xcode-select --install.')
   const cwd = await mkdtemp(join(tmpdir(), 'krok-git-'))
@@ -92,7 +94,22 @@ async function simulate(commands, task, manual) {
     await file('README.md', 'QA')
     await git('add', 'README.md')
     await git('commit', '-qm', 'Start')
-    if (task.conflict) {
+    if (task.ignore) {
+      await mkdir(join(cwd, 'playwright-report'))
+      await mkdir(join(cwd, 'test-results/run'), { recursive: true })
+      for (const name of [
+        '.env',
+        '.env.example',
+        'report.spec.ts',
+        'playwright-report/index.html',
+        'test-results/run/trace.zip',
+        'run.log',
+        'server.log',
+        'sample.log',
+      ])
+        await file(name, 'fixture')
+      await file('.gitignore', files['.gitignore'])
+    } else if (task.conflict) {
       await git('switch', '-c', 'feature')
       await file('README.md', 'API tests')
       await git('commit', '-qam', 'API')
@@ -104,7 +121,7 @@ async function simulate(commands, task, manual) {
       } catch (e) {
         if (e.code !== 1 || !(await git('ls-files', '-u'))) throw e
       }
-      if (manual !== undefined) await file('README.md', manual.trimEnd())
+      if (task.files) await file('README.md', files['README.md'].trimEnd())
     } else {
       await git('switch', '-c', 'feature')
       await file('api.ts', 'export const version = 1;')
@@ -118,7 +135,16 @@ async function simulate(commands, task, manual) {
       } else await file('test.ts', 'const ready = true;')
     }
     const logs = []
-    for (const args of commands) logs.push('$ git ' + args.join(' ') + '\n' + (await git(...args)))
+    for (const args of commands) {
+      let output
+      try {
+        output = await git(...args)
+      } catch (error) {
+        if (args[0] !== 'check-ignore' || error.code !== 1) throw error
+        output = 'Файл не ігнорується.'
+      }
+      logs.push('$ git ' + args.join(' ') + '\n' + output)
+    }
     const branch = await git('branch', '--show-current'),
       status = await git('status', '--short'),
       stash = await git('stash', 'list'),
@@ -126,6 +152,7 @@ async function simulate(commands, task, manual) {
     logs.push(branch + ' · ' + (status || 'Чиста робоча папка') + (stash ? '\n' + stash : ''))
     return {
       logs,
+      ignored: task.ignore ? await git('ls-files', '--others', '--ignored', '--exclude-standard') : '',
       state: [
         branch,
         status,
@@ -142,11 +169,11 @@ async function simulate(commands, task, manual) {
 }
 export async function runGit(task, code, check) {
   const commands = parse(task.files ? code.Git : code),
-    out = await simulate(commands, task, code['README.md'])
+    out = await simulate(commands, task, code)
   const rows = []
   if (check) {
     const target = parse(task.solution),
-      expected = await simulate(target, task, task.answers?.['README.md'])
+      expected = await simulate(target, task, task.answers)
     rows.push({ label: 'Стан гілки, індексу, коміту та робочої папки', ok: out.state === expected.state })
     const last = target.at(-1).join(' ')
     if (['read', 'log'].includes(task.mode))
@@ -157,6 +184,13 @@ export async function runGit(task, code, check) {
             x.join(' ').replace('status -s', 'status --short').replace('diff --staged', 'diff --cached') ===
             last,
         ),
+      })
+    if (task.ignore)
+      rows.push({
+        label: 'Проігноровані файли',
+        ok: out.ignored === expected.ignored,
+        got: out.ignored || 'немає',
+        want: expected.ignored,
       })
     if (task.diverged) {
       for (const action of target.filter(([verb]) => ['rebase', 'cherry-pick', 'merge'].includes(verb))) {

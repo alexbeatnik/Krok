@@ -26,7 +26,17 @@ export function runCI(task, code, check) {
   if (!job || !Array.isArray(job.steps)) throw Error('Очікую jobs → e2e → steps. Перевір рівні відступів.')
   const logs = [
     'Локальний план · команди не виконуються',
-    String(job['runs-on'] || 'Виконавця не задано'),
+    ...(Array.isArray(doc.on?.schedule)
+      ? doc.on.schedule.map((entry) => 'Розклад · ' + String(entry?.cron || 'немає cron'))
+      : []),
+    ...Object.entries(doc.jobs).map(
+      ([id, j]) =>
+        id +
+        ' · ' +
+        String(j?.['runs-on'] || 'Виконавця не задано') +
+        (j?.needs ? ' · після ' + [j.needs].flat().join(', ') : ''),
+    ),
+    'Кроки e2e',
     ...job.steps.map((x, i) => i + 1 + '. ' + (x?.uses || x?.run || 'Крок без команди')),
   ]
   const rows = []

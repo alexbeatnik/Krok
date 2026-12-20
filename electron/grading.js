@@ -26,12 +26,13 @@ export function projectRows(task, trace, code, items) {
         i >= pos &&
         a.method === v.method &&
         (!v.soft || a.soft) &&
+        (v.neg === undefined || v.neg === a.neg) &&
         (v.want === undefined || isDeepStrictEqual(v.want, a.want)) &&
         (!v.phase || a.phase === v.phase) &&
         (!v.mode || v.mode === a.mode) &&
         (!v.id || a.ids?.includes(v.id)) &&
         (!v.selector || a.path?.some(([key]) => key === v.selector)) &&
-        (v.arg === undefined || v.arg === a.args?.[0]) &&
+        (v.arg === undefined || isDeepStrictEqual(v.arg, a.args?.[0])) &&
         (v.expected === undefined || isDeepStrictEqual(a.actual, v.expected)) &&
         (!v.url || (v.url === a.url && v.status === a.result.status)) &&
         (!v.title || a.data?.title === v.title),

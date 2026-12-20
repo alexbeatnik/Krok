@@ -1,3 +1,9 @@
+/**
+ * @param {string[]} selectors
+ * @param {string[]} actions
+ * @param {string[]} checks
+ * @returns {string} JavaScript evaluated inside the exercise VM.
+ */
 export function browserGlobals(selectors, actions, checks) {
   const json = JSON.stringify
   return `

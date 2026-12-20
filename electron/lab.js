@@ -1,4 +1,5 @@
 import { LIMITS } from './limits.js'
+import { Studio } from './studio.js'
 import { Desk } from './desk.js'
 import { WebContentsView, session } from 'electron'
 import { chromium } from 'playwright-core'
@@ -76,6 +77,7 @@ export const actions = [
   'clear',
   'dblclick',
   'dragTo',
+  'setInputFiles',
   'count',
   'innerText',
   'inputValue',
@@ -94,6 +96,7 @@ export const checks = [
   'toHaveText',
   'toContainText',
   'toHaveValue',
+  'toHaveScreenshot',
   'toHaveCount',
   'toHaveAttribute',
 ]
@@ -101,13 +104,12 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 export class Lab {
   constructor(win) {
     this.win = win
-    this.desk = new Desk()
     const ses = session.fromPartition('krok-lab')
     ses.setPermissionRequestHandler((_w, _p, done) => done(false))
     ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (d, cb) =>
       cb({
         cancel:
-          !(this.desk.base && d.url.startsWith(this.desk.base)) &&
+          !(this.desk?.base && d.url.startsWith(this.desk.base)) &&
           !d.url.startsWith('data:') &&
           d.url !== 'about:blank',
       }),
@@ -132,7 +134,7 @@ export class Lab {
       .then((p) => (this.page = p))
     this.ready.catch((e) => console.error(e))
     win.on('closed', () => {
-      this.desk.close()
+      this.desk?.close()
       if (!wc.isDestroyed()) wc.close()
     })
   }
@@ -151,10 +153,13 @@ export class Lab {
     await this.page.unrouteAll({ behavior: 'wait' })
     this.events = []
     this.site = site
-    if (site === 'desk') {
+    this.studio?.reset()
+    if (site === 'studio') this.studio ??= new Studio(this.view.webContents)
+    if (site === 'desk' || site === 'studio') {
+      this.desk ??= new Desk()
       if (!this.desk.base) await this.desk.start()
       this.desk.reset()
-      await this.view.webContents.loadURL(this.desk.base)
+      await this.view.webContents.loadURL(this.desk.base + (site === 'studio' ? 'studio' : ''))
     } else {
       if (!Object.hasOwn(sites, site)) throw Error('Невідомий сайт')
       await this.view.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(sites[site]))
@@ -181,6 +186,13 @@ export class Lab {
     return l
   }
   async command([path, method, args, neg, phase = 'test'], speed, transform) {
+    if (path === 'page' && this.site === 'studio') {
+      const result = await this.studio.pageCommand(this.page, method, args)
+      const label = method + ' · ' + JSON.stringify(result)
+      this.win.webContents.send('step', label)
+      this.trace.push({ phase, method, args, label, result })
+      return result
+    }
     if (path === 'api' && this.site === 'desk') {
       const [url, data] = args
       const result = await this.desk.send(method, url, data)
@@ -270,7 +282,10 @@ export class Lab {
     const l = this.locate(path)
     if (!actions.includes(method) && !checks.includes(method))
       throw Error('Цей метод недоступний у тренажері.')
-    if (method !== 'dragTo' && args.some((v) => typeof v !== 'string' && typeof v !== 'number'))
+    if (
+      !['dragTo', 'setInputFiles'].includes(method) &&
+      args.some((v) => typeof v !== 'string' && typeof v !== 'number')
+    )
       throw Error('Перевір аргументи методу.')
     const label =
       path.map(([k, a]) => k + '(' + a.map((x) => JSON.stringify(x)).join(', ') + ')').join('.') +
@@ -294,7 +309,11 @@ export class Lab {
     }
     let result
     const beforeIds = actions.includes(method) ? await l.evaluateAll((els) => els.map((el) => el.id)) : []
-    if (checks.includes(method)) {
+    if (method === 'setInputFiles' || method === 'toHaveScreenshot') {
+      if (this.site !== 'studio') throw Error('Відкрий урок «Файли, сесії та знімки».')
+      if (method === 'setInputFiles') await this.studio.attach(l, args[0])
+      else await this.studio.compare(this.page, l, args[0], neg)
+    } else if (checks.includes(method)) {
       const assertion = expect(l, { timeout: LIMITS.assertionTime })
       await (neg ? assertion.not : assertion)[method](...args)
     } else if (method === 'dragTo') {

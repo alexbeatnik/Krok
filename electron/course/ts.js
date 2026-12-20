@@ -1,5 +1,9 @@
 // Вхідні дані та очікувані відповіді живуть окремо від коду учня.
 export const tsLessons = []
+/**
+ * @typedef {{title:string, goal:string, starter:string, solution:string, why:string, tests:unknown[][]}} FunctionExercise
+ * @type {{title:string,caption:string,art:string,intro:string,example:string,steps:string[],pitfall:string,tasks:FunctionExercise[]}}
+ */
 let current
 function chapter(title, caption, art, intro, example, steps, pitfall) {
   current = { title, caption, art, intro, example, steps, pitfall, tasks: [] }

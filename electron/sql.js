@@ -1,5 +1,25 @@
 import { DatabaseSync, constants as C } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
+const stripComments = (sql) => sql.replace(/^(?:\s+|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/, '')
+function transaction(db, code) {
+  let rest = stripComments(code)
+  const rows = []
+  // SQLite determines each statement boundary, including semicolons inside strings.
+  for (const allowed of [['BEGIN'], ['UPDATE'], ['COMMIT', 'ROLLBACK']]) {
+    const verb = rest.match(/^[a-z]+/i)?.[0].toUpperCase()
+    if (!allowed.includes(verb))
+      throw Error('Очікується ' + allowed.join(' або ') + '. Перевір порядок команд і крапки з комою.')
+    const query = db.prepare(rest)
+    rest = stripComments(rest.slice(query.sourceSQL.length))
+    query.run()
+    if (verb === 'BEGIN') continue
+    const snapshot = db.prepare('SELECT id, user_id, amount, state FROM orders ORDER BY id')
+    snapshot.setReturnArrays(true)
+    for (const row of snapshot.all()) rows.push([verb, ...row])
+  }
+  if (rest) throw Error('Після завершення транзакції залишилися зайві команди.')
+  return { columns: ['Етап', 'id', 'user_id', 'amount', 'state'], rows }
+}
 function evaluate(code, task, extra) {
   const db = new DatabaseSync(':memory:')
   try {
@@ -21,11 +41,18 @@ function evaluate(code, task, extra) {
         )
       )
         return C.SQLITE_OK
+      if (
+        task.transaction &&
+        ((op === C.SQLITE_TRANSACTION && ['BEGIN', 'COMMIT', 'ROLLBACK'].includes(table)) ||
+          (op === C.SQLITE_UPDATE && table === 'orders' && ['amount', 'state'].includes(field)))
+      )
+        return C.SQLITE_OK
       if (task.write === table && [C.SQLITE_INSERT, C.SQLITE_DELETE, C.SQLITE_UPDATE].includes(op))
         return C.SQLITE_OK
       return C.SQLITE_DENY
     })
     if (!code.replace(/--[^\n]*/g, '').trim()) throw Error('Додай SQL-запит під коментарем.')
+    if (task.transaction) return transaction(db, code)
     const query = db.prepare(code)
     if (code.slice(query.sourceSQL.length).trim()) throw Error('Тренажер виконує один запит за раз.')
     let result = query
@@ -58,5 +85,7 @@ export function runSQL(task, code, check) {
         }
       })
     : []
+  if (check && task.cte)
+    rows.push({ label: 'Іменований запит WITH', ok: /^WITH\b/i.test(stripComments(code)) })
   return { rows, table }
 }

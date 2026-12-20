@@ -163,7 +163,7 @@ test('усі SQL-розв’язки виконуються на двох наб
   for (const task of tasks.values())
     if (task.track === 'sql') {
       const { rows } = runSQL(task, task.solution, true)
-      assert.equal(rows.length, 2)
+      assert.equal(rows.length, task.cte ? 3 : 2)
       assert.ok(
         rows.every((r) => r.ok),
         task.title,

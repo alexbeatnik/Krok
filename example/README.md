@@ -15,3 +15,5 @@ npx playwright show-report
 У каталозі tests лежать параметризовані перевірки та приклад route.fetch. Об’єкт сторінки міститься в pages, підготовка в fixtures, а тестові дані в helpers. Приклад workflow з .github/workflows розраховано на розміщення цієї папки як кореня окремого репозиторію.
 
 Copyright 2026 Олексій Поляков. Apache License 2.0.
+
+У tests/session.spec.ts є вправа на storageState і два незалежні контексти. Сторінка /session зберігає лише синтетичну роль у localStorage. Вилучи передачу storageState у browser.newContext, запусти `npx playwright test session.spec.ts --project=chromium` і знайди першу невдалу перевірку. Віднови параметр і переконайся, що очищення другої сесії не змінює першу.

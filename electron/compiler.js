@@ -54,8 +54,10 @@ interface Loc extends Find {
  check():Promise<void>;uncheck():Promise<void>;isChecked():Promise<boolean>;isVisible():Promise<boolean>
  count():Promise<number>;innerText():Promise<string>;inputValue():Promise<string>;getAttribute(key:string):Promise<string|null>
  allTextContents():Promise<string[]>
+ setInputFiles(name:"demo.csv" | []):Promise<void>
 }
 interface Checks {
+ toHaveScreenshot(name:"paid.png"):Promise<void>
  not:Checks;toHaveCount(n:number):Promise<void>;toHaveText(text:string):Promise<void>;toContainText(text:string):Promise<void>
  toHaveValue(s:string):Promise<void>;toHaveAttribute(name:string,value:string):Promise<void>
  toBeVisible():Promise<void>;toBeHidden():Promise<void>;toBeEnabled():Promise<void>;toBeDisabled():Promise<void>
@@ -113,6 +115,7 @@ export function compile(code, pw) {
     }
   }
   if (multi) {
+    // The exercise schema defines a fixed TS entry point. No filesystem lookup.
     const config = Object.hasOwn(code, 'playwright.config.ts')
     const loader = pw
       ? projectRuntime

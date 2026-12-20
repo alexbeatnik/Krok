@@ -1,3 +1,4 @@
+import { sites } from './sites.js'
 import { LIMITS } from './limits.js'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
@@ -41,6 +42,17 @@ export class Desk {
     }
     res.setHeader('Cache-Control', 'no-store')
     const resource = req.url.slice(prefix.length)
+    if (resource === 'studio') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      return res.end(sites.studio)
+    }
+    if (resource === 'report.csv') {
+      res.writeHead(200, {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': 'attachment; filename="report.csv"',
+      })
+      return res.end('id,amount\n1,120\n2,80\n')
+    }
     if (!resource || resource === 'board' || resource === 'tickets') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       res.end(

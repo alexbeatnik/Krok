@@ -1,8 +1,8 @@
-import { tsLessons } from './ts.js'
+export const advancedLessons = []
 let lesson
 function unit(title, caption, art, example, intro, steps, pitfall) {
   lesson = { title, caption, art, intro, example, steps, pitfall, tasks: [] }
-  tsLessons.push(lesson)
+  advancedLessons.push(lesson)
 }
 function drill(title, goal, why, code, ...pairs) {
   const tests = []

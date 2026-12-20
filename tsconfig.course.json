@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "types": []
+  },
+  "include": ["electron/course/**/*.js", "electron/preferences.js", "electron/bridge.js"]
+}
