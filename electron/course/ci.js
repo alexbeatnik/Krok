@@ -1,0 +1,337 @@
+export const ciLessons = []
+let current
+const checkout = '      - uses: actions/checkout@v6'
+const setup =
+  '      - uses: actions/setup-node@v6\n        with:\n          node-version: 24\n          cache: npm'
+const install = '      - run: npm ci'
+const browsers = '      - run: npx playwright install --with-deps'
+const run = '      - run: npx playwright test'
+const upload =
+  '      - uses: actions/upload-artifact@v5\n        if: "!cancelled()"\n        with:\n          name: playwright-report\n          path: playwright-report/\n          retention-days: 7'
+const workflow = (
+  steps = [checkout, setup, install, browsers, run],
+  options = '',
+  trigger = '  pull_request:',
+) =>
+  'name: Playwright\non:\n' +
+  trigger +
+  '\njobs:\n  e2e:\n    runs-on: ubuntu-latest\n' +
+  (options ? options + '\n' : '') +
+  '    steps:\n' +
+  steps.join('\n')
+function chapter(title, caption, art, intro, example, steps, pitfall) {
+  current = { title, caption, art, intro, example, steps, pitfall, tasks: [] }
+  ciLessons.push(current)
+}
+function exercise(title, goal, why, solution, from, to = '# TODO') {
+  current.tasks.push({ title, goal, why, solution, starter: solution.replace(from, to) })
+}
+chapter(
+  'Перший workflow',
+  'Налаштуй події, завдання та середовище GitHub Actions.',
+  'fork',
+  'Continuous Integration, або CI, автоматично перевіряє зміни команди. GitHub читає файл .github/workflows/playwright.yml. Тут ти редагуєш YAML локально. Кнопка запуску показує план. Перевірка звіряє структуру та значення, не виконує команд і не надсилає файл на GitHub.',
+  workflow([checkout, '      - run: node --version']),
+  [
+    'YAML описує дані відступами. Використовуй пробіли. Двокрапка відділяє ключ від значення, дефіс відкриває черговий елемент списку.',
+    'name показується у вкладці Actions. on описує події запуску. pull_request запускає перевірки на змінах у PR, workflow_dispatch дозволяє стартувати вручну.',
+    'jobs містить незалежні завдання. e2e — ідентифікатор одного завдання. runs-on вибирає систему виконавця. Кожен job на стандартному хостингу GitHub отримує власне чисте середовище.',
+    'steps виконуються згори вниз. uses викликає готову дію, run запускає команду в оболонці на виконавці.',
+  ],
+  'У перевірці важливі значення та вкладеність ключів. Порядок ключів об’єкта може змінюватися, а порядок кроків у списку має значення.',
+)
+const short = [checkout, '      - run: node --version']
+exercise(
+  'Назва запуску',
+  'Назви workflow «Playwright». Решту ключів залиш як є.',
+  'Постав назву у верхньому полі name. Це підпис для людини, а не ідентифікатор job.',
+  workflow(short),
+  'name: Playwright',
+  'name: TODO',
+)
+exercise(
+  'Перевірка PR',
+  'Заміни ручний запуск на подію pull_request.',
+  'Після on на наступному рівні відступу має бути назва події та двокрапка.',
+  workflow(short),
+  'pull_request:',
+  'workflow_dispatch:',
+)
+exercise(
+  'Тільки main',
+  'Залиш pull_request і додай push з branches: [main].',
+  'Додай push на рівні pull_request, а branches — на рівень глибше. Це обмежує лише подію push.',
+  workflow(short, '', '  pull_request:\n  push:\n    branches: [main]'),
+  '  push:\n    branches: [main]',
+  '  # TODO',
+)
+exercise(
+  'Виконавець',
+  'Признач завданню e2e середовище ubuntu-latest.',
+  'Використай ключ runs-on у блоці завдання. steps залишається на тому самому рівні.',
+  workflow(short),
+  '    runs-on: ubuntu-latest',
+  '    # TODO',
+)
+chapter(
+  'Playwright у CI',
+  'Підготуй Node.js, пакети, браузери та запуск тестів.',
+  'browser',
+  'Локальна машина вже має встановлені інструменти. На новому виконавці потрібно послідовно отримати код, вибрати Node.js, відновити залежності та встановити браузери.',
+  workflow(),
+  [
+    'checkout отримує стан репозиторію для перевірки. setup-node налаштовує версію Node. cache: npm зберігає кеш завантажень npm.',
+    'npm ci читає package-lock.json, встановлює зафіксовані версії й зупиняється, якщо lock-файл не узгоджений із package.json.',
+    'npx playwright install --with-deps встановлює браузери та потрібні системні пакети. Для одного браузера допиши chromium.',
+    'npx playwright test читає playwright.config.ts, знаходить специфікації та розподіляє їх між воркерами. Ненульовий код завершення позначає крок як невдалий.',
+  ],
+  'Якщо застосунок потребує сервера, налаштуй webServer у конфігурації або підготуй доступне тестове середовище.',
+)
+exercise(
+  'Отримати код',
+  'Додай першим кроком actions/checkout@v6.',
+  'Дефіс відкриває крок. uses з назвою дії має стояти перед налаштуванням Node.',
+  workflow(),
+  checkout,
+  '      # TODO',
+)
+exercise(
+  'Версія Node',
+  'У setup-node вкажи версію Node 24 числом і додай кеш npm.',
+  'Ключ with містить node-version та cache на одному рівні.',
+  workflow(),
+  setup,
+  '      - uses: actions/setup-node@v6\n        # TODO',
+)
+exercise(
+  'Відтворювані залежності',
+  'Заміни npm install на команду для чистого встановлення за lock-файлом.',
+  'Скористайся npm ci після setup-node.',
+  workflow(),
+  install,
+  '      - run: npm install',
+)
+exercise(
+  'Браузерні залежності',
+  'Додай встановлення усіх браузерів разом із системними залежностями перед тестами.',
+  'Наявність npm-пакета не гарантує наявності бінарних файлів браузерів.',
+  workflow(),
+  browsers,
+  '      # TODO',
+)
+exercise(
+  'Перший запуск',
+  'Запусти всі тести командою npx playwright test після встановлення браузерів.',
+  'Використай run на останньому кроці. Не додавай --headed на Linux без графічного дисплея.',
+  workflow(),
+  run,
+  '      # TODO',
+)
+const matrix =
+  '    strategy:\n      fail-fast: false\n      matrix:\n        browser: [chromium, firefox, webkit]'
+const variable = '$' + '{{ matrix.browser }}'
+const matrixSteps = [checkout, setup, install, browsers + ' ' + variable, run + ' --project=' + variable]
+chapter(
+  'Матриці й паралельність',
+  'Розподіли навантаження між браузерами й обмеж час роботи.',
+  'layers',
+  'Матриця розгортає один опис job у кілька завдань із різними значеннями. Для кожного значення browser створюється окрема машина. У playwright.config.ts повинні бути однойменні projects.',
+  workflow(matrixSteps, matrix),
+  [
+    'Змінна matrix.browser набуває одного значення для кожного запуску. Вираз у подвійних фігурних дужках з доларом обчислює GitHub Actions.',
+    'fail-fast: false дозволяє решті матриці завершитися після збою однієї комбінації. timeout-minutes обмежує час усього job.',
+    'Матриця — окремі машини. Прапорець --workers=1 обмежує процеси всередині однієї машини. --shard=1/3 вибирає першу третину набору.',
+    'Під час розподіленого запуску розділяй облікові записи й дані. Інакше два тести можуть перезаписати спільний запис.',
+  ],
+  'Три браузери з чотирма воркерами можуть одночасно створити навантаження дванадцяти процесів на спільний сервер.',
+)
+exercise(
+  'Три браузери',
+  'Додай firefox та webkit після chromium у масив browser.',
+  'Залиш значення у квадратних дужках у заданому порядку.',
+  workflow(matrixSteps, matrix),
+  '[chromium, firefox, webkit]',
+  '[chromium]',
+)
+exercise(
+  'Продовжити матрицю',
+  'Заборони скасування решти комбінацій у разі помилки однієї.',
+  'Параметр fail-fast належить strategy і приймає логічне значення без лапок.',
+  workflow(matrixSteps, matrix),
+  'fail-fast: false',
+  'fail-fast: true',
+)
+exercise(
+  'Проєкт за змінною',
+  'Прибери фіксовану назву проєкту. Передай у --project вираз matrix.browser так само, як у кроці встановлення.',
+  'GitHub підставляє значення до запуску команди.',
+  workflow(matrixSteps, matrix),
+  '--project=' + variable,
+  '--project=chromium',
+)
+exercise(
+  'Бюджет часу',
+  'Обмеж час роботи e2e до 20 хвилин через timeout-minutes на рівні job.',
+  'Значення в хвилинах має бути числом. Залиш strategy та steps сусідами цього параметра.',
+  workflow(matrixSteps, '    timeout-minutes: 20\n' + matrix),
+  '    timeout-minutes: 20',
+  '    # TODO',
+)
+chapter(
+  'Звіти й артефакти',
+  'Збережи HTML-звіт, trace та діагностику невдалого запуску.',
+  'box',
+  'Після завершення одноразової машини її файли зникнуть. Крок upload-artifact зберігає потрібну папку в результатах запуску. Спочатку тестовий процес має створити ці файли.',
+  workflow([checkout, setup, install, browsers, run + ' --reporter=html', upload]),
+  [
+    'Звичайний крок виконується після успіху попередніх. Умова !cancelled() дозволяє забрати звіт і після падіння. У YAML початковий ! потребує лапок.',
+    'У with параметр name — назва архіву, path — джерело на диску, retention-days — скільки днів зберігати.',
+    'Для trace та скриншотів окремо можна зібрати test-results/. Режим --trace retain-on-failure залишає записи проблемних тестів.',
+    'У матриці додай до імені архіву браузер. Якщо в логах чи трасах є приватні дані, обмеж доступ і строк зберігання.',
+  ],
+  'Умову став на крок збереження. Приховування коду помилки тестового процесу дасть хибний зелений статус.',
+)
+const report = workflow([checkout, setup, install, browsers, run + ' --reporter=html', upload])
+exercise(
+  'HTML-звіт',
+  'Додай до запуску тестів --reporter=html.',
+  'Додай опцію після test. Далі завантажується папка playwright-report/.',
+  report,
+  ' --reporter=html',
+  '',
+)
+exercise(
+  'Після падіння',
+  'Заміни умову success() на "!cancelled()", щоб зберегти звіт після помилки тесту.',
+  'Умова if належить тому ж кроку, що й uses, і не входить у with.',
+  report,
+  '"!cancelled()"',
+  'success()',
+)
+exercise(
+  'Строк зберігання',
+  'Зберігай артефакт 7 днів замість 30.',
+  'Зміни retention-days в параметрах завантаження.',
+  report,
+  'retention-days: 7',
+  'retention-days: 30',
+)
+exercise(
+  'Діагностика',
+  'У команді запуску після --reporter=html додай --trace retain-on-failure. Заміни шлях артефакту на test-results/ та назви його traces.',
+  'Архів має забирати ту папку, в якій є траси тестів.',
+  report
+    .replace('--reporter=html', '--reporter=html --trace retain-on-failure')
+    .replace('name: playwright-report', 'name: traces')
+    .replace('path: playwright-report/', 'path: test-results/'),
+  /^[\s\S]+$/,
+  report,
+)
+chapter(
+  'Розбір падінь CI',
+  'Прочитай журнал, знайди першопричину й виправ pipeline.',
+  'check',
+  'Почни з першого кроку, який завершився з помилкою. Відокрем проблеми середовища від збою перевірки. Прочитай команду, повідомлення й код завершення. Після зміни локально повтори ту саму команду з тими ж параметрами.',
+  'Error: browserType.launch\nExecutable doesn’t exist\nProcess completed with exit code 1',
+  [
+    'Якщо немає виконуваного файла браузера, перевір крок install та відповідність версії Playwright.',
+    'Якщо не знайдено тести, перевір testDir, вираз --grep і назву --project. Для переліку запусти npx playwright test --list.',
+    'Помилка очікування результату потребує перевірки локатора, стану API і trace. Повторний запуск допоможе виявити нестабільність, але не пояснює її.',
+  ],
+  'Це тренування з YAML за заданими умовами. Запуск реальної інфраструктури, доступ до secrets і результати зовнішніх сервісів тут не відтворюються.',
+)
+exercise(
+  'Відсутній браузер',
+  'Лог каже «Executable doesn’t exist». Виправ порядок двох останніх кроків.',
+  'Виконувані файли потрібні до старту тесту.',
+  workflow(),
+  browsers + '\n' + run,
+  run + '\n' + browsers,
+)
+exercise(
+  'Немає проєкту',
+  'У логах Project "chrome" not found. У конфігурації є тільки chromium. Виправ параметр запуску.',
+  '--project посилається на name з projects, а не на торгову назву браузера.',
+  workflow() + ' --project=chromium',
+  '--project=chromium',
+  '--project=chrome',
+)
+exercise(
+  'Порожній архів',
+  'Лог upload-artifact повідомляє «No files were found». HTML-репортер увімкнено. Виправ стандартний шлях.',
+  'Стандартна папка звіту — playwright-report/.',
+  report,
+  'path: playwright-report/',
+  'path: reports/',
+)
+exercise(
+  'Різні звіти',
+  'Три задачі завантажують однакове ім’я. Додай після playwright-report дефіс та значення matrix.browser.',
+  'Для кожного браузера потрібен окремий ідентифікатор артефакту.',
+  workflow(
+    [...matrixSteps, upload.replace('name: playwright-report', 'name: playwright-report-' + variable)],
+    matrix,
+  ),
+  'name: playwright-report-' + variable,
+  'name: playwright-report',
+)
+chapter(
+  'Змінні, секрети та умови CI',
+  'Передай параметри в тести, закешуй залежності та налаштуй ізольований запуск.',
+  'layers',
+  'Той самий тест може працювати на кількох стендах. Адреса приходить зі змінної середовища, а закриті дані — зі сховища secrets. У цьому уроці редагуй лише посилання на секрети. Усі перевірки локальні.',
+  workflow([checkout, setup, install, browsers, run], '    env:\n      BASE_URL: https://qa.example.test'),
+  [
+    'env може стосуватися workflow, job або окремого кроку. Вибирай найвужчу потрібну область. У Node.js значення доступне через process.env.BASE_URL.',
+    'Умова if керує запуском job або кроку. Порівняй github.event_name з назвою події. Щоб перевірити результат іншого job, спочатку оголоси залежність needs.',
+    'У setup-node параметр cache: npm зберігає кеш завантажень npm. Крок npm ci як і раніше створює чистий node_modules за lock-файлом.',
+    'container визначає, де виконуються кроки job на Linux. services запускає поряд окремі сервіси, наприклад базу даних.',
+  ],
+  'Не вставляй справжній токен у YAML, логи чи вправи. Для pull request з форка доступ до секретів може бути обмежений.',
+)
+const webSteps = [checkout, setup, install, browsers, run]
+exercise(
+  'Адреса середовища',
+  'На рівні job задай env із BASE_URL, що дорівнює https://qa.example.test.',
+  'Вирівняй env з runs-on. Всередині env створи пару ключа й адреси.',
+  workflow(webSteps, '    env:\n      BASE_URL: https://qa.example.test'),
+  '    env:\n      BASE_URL: https://qa.example.test',
+  '    # TODO',
+)
+const secret = '          API_TOKEN: ${{ secrets.API_TOKEN }}'
+exercise(
+  'Секрет одного кроку',
+  'Лише в кроці запуску тестів задай API_TOKEN через однойменний секрет GitHub.',
+  'Уже є env для цього кроку. Використай вираз ${{ secrets.API_TOKEN }} замість відкритого токена.',
+  workflow([...webSteps.slice(0, -1), run + '\n        env:\n' + secret]),
+  secret,
+  '          API_TOKEN: TODO',
+)
+const condition = "        if: github.event_name == 'push'"
+exercise(
+  'Умова події',
+  'Залиш останній крок тільки для push. Порівняй github.event_name з рядком у одинарних лапках.',
+  'Умову розмісти на одному рівні з run усередині кроку. У PR основний запуск тестів залишиться активним.',
+  workflow([...webSteps, '      - run: echo smoke\n' + condition], '', '  push:\n  pull_request:'),
+  condition,
+  '        # TODO',
+)
+exercise(
+  'Кеш пакетів',
+  'У setup-node активуй вбудований кеш npm. Збережи npm ci.',
+  'Розмісти cache як сусідній параметр node-version усередині with.',
+  workflow(webSteps),
+  '          cache: npm',
+  '          # TODO',
+)
+exercise(
+  'Сервіс Redis',
+  'Додай до services сервіс redis з image redis:7-alpine. Кроки job виконуються в контейнері node:24-bookworm.',
+  'У контейнері job ім’я redis є адресою сервісу у спільній мережі. Поле image належить опису redis.',
+  workflow(
+    short,
+    '    container: node:24-bookworm\n    services:\n      redis:\n        image: redis:7-alpine',
+  ),
+  '        image: redis:7-alpine',
+  '        # TODO',
+)

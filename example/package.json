@@ -1,0 +1,16 @@
+{
+  "name": "krok-practice",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test":"playwright test",
+    "typecheck":"tsc --noEmit",
+    "serve":"node server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test":"1.66.1",
+    "@types/node":"^24.0.0",
+    "typescript":"5.9.3"
+  }
+}

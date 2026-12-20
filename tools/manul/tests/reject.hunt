@@ -1,0 +1,17 @@
+@title: Помилка workflow і повернення початкового коду
+@context: Перевіряємо неправильну конфігурацію й стан після скидання.
+@tags: smoke
+
+STEP 1: Не зарахувати неправильну назву
+    NAVIGATE to krok://app/#/task/ci-1-1
+    WAIT FOR 'Назва запуску' to be visible
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Є розбіжності' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Початковий код' button
+    CLICK the 'Відновити код' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Є розбіжності' to be visible
+
+DONE.

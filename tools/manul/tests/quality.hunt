@@ -1,0 +1,23 @@
+@title: Кілька файлів і робота з проєктом
+@context: Виправити пропущені частини в обох вкладках і перевірити доступність прикладу.
+@tags: smoke
+
+STEP 1: Імпорти
+    NAVIGATE to krok://app/#/task/ts-15-1
+    WAIT FOR 'Експорт функції' to be visible
+    CLICK the 'main.ts' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Не вдалося виконати' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'main.ts' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+
+STEP 2: Матеріали
+    CLICK the 'Довідник' link
+    WAIT FOR 'Зберегти проєкт' to be visible
+    FILL 'Пошук у довіднику' field with 'playwright.config.ts'
+    WAIT FOR 'Як читати цей файл' to be visible
+
+DONE.

@@ -1,0 +1,17 @@
+Крок
+Copyright 2026 Олексій Поляков
+
+Original app and lessons licensed under Apache License 2.0.
+The following third-party materials retain their original licenses.
+
+Microsoft TypeScript documentation, English edition
+https://github.com/microsoft/TypeScript-Website/tree/0f42ac73308b35e5d595f1a6d8c593e59be05054
+Documentation CC BY 4.0 (app/ts-LICENSE.txt), code under app/ts-LICENSE-CODE.txt.
+
+Microsoft Playwright documentation v1.66.1
+https://github.com/microsoft/playwright/tree/v1.66.1/docs/src
+Apache 2.0. See app/pw-LICENSE.txt and app/pw-NOTICE.txt.
+
+The offline selection removes images, metadata, and non-JavaScript examples
+and adapts formatting for local search. Sources are indexed by original filename.
+Onest, Unbounded and JetBrains Mono are distributed under their font licenses in app/fonts.

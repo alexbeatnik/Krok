@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+  />
+  <title>Відправлення</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f8faf8;
+      color: #183833;
+      font: 14px system-ui;
+    }
+    main {
+      padding: 16px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 14px;
+    }
+    input,
+    button,
+    dialog {
+      border: 1px solid #ccdcd4;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: white;
+      color: inherit;
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    input {
+      width: 100%;
+      margin: 5px 0;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 10px 0;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #dae3de;
+      padding: 9px 2px;
+      text-align: left;
+    }
+    nav,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    #newOrder,
+    #confirm {
+      background: #165647;
+      color: white;
+    }
+    #status {
+      display: block;
+      color: #166653;
+      font-weight: 600;
+      margin-top: 14px;
+    }
+    #parcel,
+    #shelf {
+      flex: 1;
+      padding: 12px;
+      background: #e4ecfa;
+      border-radius: 10px;
+      text-align: center;
+    }
+    #parcel {
+      cursor: grab;
+    }
+    #shelf {
+      border: 1px dashed #477765;
+      background: #ecf7ec;
+    }
+    dialog {
+      width: min(300px, 90%);
+      padding: 18px;
+    }
+    dialog::backdrop {
+      background: #132f3266;
+    }
+  </style>
+  <main>
+    <h1>Відправлення</h1>
+    <label>Пошук за містом<input id="citySearch" /></label>
+    <table>
+      <thead>
+        <tr>
+          <th>Номер</th>
+          <th>Місто</th>
+          <th><button id="sort">Сума ↕</button></th>
+        </tr>
+      </thead>
+      <tbody id="list"></tbody>
+    </table>
+    <nav>
+      <button id="prev">Назад</button><span id="pager" data-testid="pager"></span
+      ><button id="next">Далі</button>
+    </nav>
+    <button id="newOrder">Нове відправлення</button>
+    <footer>
+      <div draggable="true" id="parcel" data-testid="parcel">Посилка 41</div>
+      <div id="shelf" data-testid="shelf">На склад</div>
+    </footer>
+    <div role="status" id="status">Готово</div>
+    <dialog id="wizard" aria-label="Оформлення">
+      <div id="entry">
+        <label>Отримувач<input id="person" /></label><button id="review">Переглянути</button>
+      </div>
+      <div id="decision" hidden>
+        <p id="summary" data-testid="summary"></p>
+        <button id="confirm">Підтвердити</button>
+      </div>
+      <p><button id="cancel">Скасувати</button></p>
+    </dialog>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id)
+    const rows = [
+      [41, 'Київ', 300],
+      [42, 'Одеса', 120],
+      [43, 'Львів', 240],
+      [44, 'Суми', 90],
+    ]
+    let page = 0,
+      sort = 0
+    function render() {
+      const filtered = rows.filter((row) =>
+        row[1].toLowerCase().includes(el('citySearch').value.trim().toLowerCase()),
+      )
+      if (sort) filtered.sort((a, b) => sort * (a[2] - b[2]))
+      el('list').replaceChildren()
+      for (const [i, row] of filtered.slice(page * 2, page * 2 + 2).entries()) {
+        const tr = el('list').insertRow()
+        row.forEach((v, j) => {
+          const cell = tr.insertCell()
+          cell.textContent = v
+          cell.id = 'cell' + i + j
+          cell.dataset.testid = cell.id
+        })
+      }
+      el('prev').disabled = page === 0
+      el('next').disabled = (page + 1) * 2 >= filtered.length
+      el('pager').textContent = filtered.length
+        ? page + 1 + ' / ' + Math.ceil(filtered.length / 2)
+        : 'Немає даних'
+    }
+    el('next').onclick = () => {
+      page++
+      render()
+    }
+    el('prev').onclick = () => {
+      page--
+      render()
+    }
+    el('sort').onclick = () => {
+      sort = sort === 1 ? -1 : 1
+      page = 0
+      render()
+    }
+    el('citySearch').oninput = () => {
+      page = 0
+      render()
+    }
+    el('newOrder').onclick = () => {
+      el('entry').hidden = false
+      el('decision').hidden = true
+      el('person').value = ''
+      el('wizard').showModal()
+    }
+    el('review').onclick = () => {
+      if (!el('person').value.trim()) return
+      el('summary').textContent = 'Отримувач · ' + el('person').value.trim()
+      el('decision').hidden = false
+      el('entry').hidden = true
+    }
+    el('cancel').onclick = () => {
+      el('wizard').close()
+      el('status').textContent = 'Скасовано'
+    }
+    el('confirm').onclick = () => {
+      el('wizard').close()
+      el('status').textContent = 'Створено · ' + el('person').value.trim()
+    }
+    el('parcel').ondragstart = (e) => e.dataTransfer.setData('text/plain', '41')
+    el('shelf').ondragover = (e) => e.preventDefault()
+    el('shelf').ondrop = (e) => {
+      e.preventDefault()
+      if (e.dataTransfer.getData('text/plain') === '41') {
+        el('shelf').textContent = 'На складі · 41'
+        el('parcel').hidden = true
+        el('status').textContent = 'Прийнято на склад'
+      }
+    }
+    render()
+  </script>
+</html>

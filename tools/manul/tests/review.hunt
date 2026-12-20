@@ -1,0 +1,22 @@
+@title: Конфігурація і додаткові матеріали
+@context: Перевірити порожній експорт, готовий конфіг і доступність інструкцій для Trace Viewer.
+@tags: smoke
+
+STEP 1: Ліміти часу
+    NAVIGATE to krok://app/#/task/pw-21-3
+    WAIT FOR 'Бюджет часу' to be visible
+    VERIFY that 'playwright.config.ts' is present
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Є розбіжності' to be visible
+    CLICK the 'Розв’язок' button
+    CLICK the 'Вставити в редактор' button
+    CLICK the 'Перевірити' button
+    WAIT FOR 'Усе правильно!' to be visible
+    VERIFY that 'config.timeout' is present
+
+STEP 2: Практикум у довіднику
+    CLICK the 'Довідник' link
+    FILL 'Пошук у довіднику' field with 'де зламався тест'
+    WAIT FOR 'відкрий тест і натисни' to be visible
+
+DONE.

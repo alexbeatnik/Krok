@@ -7,3 +7,5 @@ tools/manul/generated/
 
 app/ui.js
 .DS_Store
+electron/example.json
+electron/types.json
