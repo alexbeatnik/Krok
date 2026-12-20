@@ -14,7 +14,9 @@
     "ui": "npm test --",
     "typecheck": "tsc -p tsconfig.course.json",
     "test:unit": "node --test test/*.test.js",
-    "test:course": "npm test -- --course"
+    "test:course": "npm test -- --course",
+    "build:dmg": "npm run bundle && electron-builder --mac dmg --arm64 --publish never",
+    "build:exe": "npm run bundle && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -60,6 +62,14 @@
     },
     "directories": {
       "output": "dist"
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
     }
   },
   "dependencies": {

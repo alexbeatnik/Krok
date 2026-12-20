@@ -1,0 +1,68 @@
+name: Krok installers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  build:
+    needs: verify
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS arm64
+            runner: macos-latest
+            target: dmg
+            asar: dist/mac-arm64/Крок.app/Contents/Resources/app.asar
+          - platform: Windows x64
+            runner: windows-latest
+            target: exe
+            asar: dist/win-unpacked/resources/app.asar
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:${{ matrix.target }}
+      - run: node tools/verify-package.js "${{ matrix.asar }}"
+      - name: Verify app signature and disk image
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict dist/mac-arm64/Крок.app
+          hdiutil verify dist/*.dmg
+      - name: Check Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Get-Item dist/*.exe
+          if ($installer.Count -ne 1 -or $installer.Length -lt 1MB) { throw 'Missing or truncated installer' }
+          $header = Get-Content $installer.FullName -AsByteStream -TotalCount 2
+          if ($header[0] -ne 77 -or $header[1] -ne 90) { throw 'Invalid EXE header' }
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.${{ matrix.target }}
+          archive: false
+          if-no-files-found: error
