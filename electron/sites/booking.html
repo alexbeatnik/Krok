@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+  />
+  <title>Переговорна</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f7f8fc;
+      color: #232a4d;
+      font: 14px system-ui;
+    }
+    main {
+      padding: 16px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 12px;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #ccd2e8;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: white;
+    }
+    button {
+      cursor: pointer;
+    }
+    input {
+      width: 100%;
+      margin: 5px 0;
+    }
+    input[aria-invalid='true'] {
+      border-color: #b3261e;
+    }
+    :focus {
+      outline: 3px solid #f2a33a;
+      outline-offset: 1px;
+    }
+    [role='tablist'],
+    nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    [aria-selected='true'],
+    #book {
+      background: #3c4bb0;
+      color: white;
+    }
+    [role='tabpanel'],
+    form {
+      background: white;
+      border: 1px solid #dfe3f2;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    [role='menu'] {
+      display: grid;
+      gap: 6px;
+      width: 180px;
+    }
+    #error {
+      color: #b3261e;
+      min-height: 20px;
+      margin: 0 0 6px;
+    }
+    #status {
+      display: block;
+      font-weight: 600;
+      color: #2c3a93;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <main>
+    <h1 id="title">Переговорна</h1>
+    <div role="tablist" aria-label="День">
+      <button role="tab" id="today" aria-selected="true" aria-controls="panel">Сьогодні</button
+      ><button role="tab" id="tomorrow" aria-selected="false" aria-controls="panel" tabindex="-1">
+        Завтра
+      </button>
+    </div>
+    <div role="tabpanel" id="panel" aria-labelledby="today">Вільно з 15:00</div>
+    <form id="form" novalidate>
+      <label>Тема<input id="topic" autocomplete="off" aria-describedby="error" /></label>
+      <p id="error"></p>
+      <button id="book">Забронювати</button>
+    </form>
+    <nav>
+      <button id="actions" aria-haspopup="menu" aria-expanded="false">Дії</button>
+      <div role="menu" id="menu" aria-labelledby="actions" hidden>
+        <button role="menuitem" id="copy" tabindex="-1">Копіювати</button>
+        <button role="menuitem" id="cancel" tabindex="-1">Скасувати бронь</button>
+      </div>
+    </nav>
+    <output id="status">Обери день і тему</output>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id)
+    const say = (text) => (el('status').textContent = text)
+    const tabs = [el('today'), el('tomorrow')]
+    function select(tab) {
+      for (const t of tabs) {
+        t.setAttribute('aria-selected', String(t === tab))
+        t.tabIndex = t === tab ? 0 : -1
+      }
+      el('panel').setAttribute('aria-labelledby', tab.id)
+      el('panel').textContent = tab.id === 'today' ? 'Вільно з 15:00' : 'Вільно весь день'
+    }
+    for (const [i, tab] of tabs.entries()) {
+      tab.onclick = () => select(tab)
+      tab.onkeydown = (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+        e.preventDefault()
+        const next = tabs[1 - i]
+        select(next)
+        next.focus()
+      }
+    }
+    el('form').onsubmit = (e) => {
+      e.preventDefault()
+      const topic = el('topic').value.trim()
+      el('topic').setAttribute('aria-invalid', String(!topic))
+      el('error').textContent = topic ? '' : 'Вкажи тему зустрічі'
+      if (!topic) return el('topic').focus()
+      const day = tabs.find((t) => t.getAttribute('aria-selected') === 'true').textContent
+      say('Заброньовано: ' + topic + ' · ' + day)
+    }
+    const items = [el('copy'), el('cancel')]
+    function toggle(open) {
+      el('menu').hidden = !open
+      el('actions').setAttribute('aria-expanded', String(open))
+      ;(open ? items[0] : el('actions')).focus()
+    }
+    el('actions').onclick = () => toggle(el('menu').hidden)
+    for (const [i, item] of items.entries()) {
+      item.onclick = () => {
+        toggle(false)
+        say(i ? 'Бронь скасовано' : 'Посилання скопійовано')
+      }
+      item.onkeydown = (e) => {
+        if (e.key === 'Escape') toggle(false)
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          items[1 - i].focus()
+        }
+      }
+    }
+  </script>
+</html>

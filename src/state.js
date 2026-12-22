@@ -29,7 +29,9 @@ export function loadProgress(tasks, courses) {
           ? code && Object.keys(t.files).every((f) => typeof code[f] === 'string')
           : typeof code === 'string'
       )
-        defaults.drafts[id] = draft
+        defaults.drafts[id] = t.files
+          ? { ...draft, code: Object.fromEntries(Object.keys(t.files).map((f) => [f, code[f]])) }
+          : draft
     }
     for (const [date, ids] of Object.entries(state.days || {}))
       if (/^\d{4}-\d\d-\d\d$/.test(date) && Array.isArray(ids))

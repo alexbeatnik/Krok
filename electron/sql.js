@@ -36,7 +36,7 @@ function evaluate(code, task, extra) {
       if ([C.SQLITE_SELECT, C.SQLITE_READ].includes(op)) return C.SQLITE_OK
       if (
         op === C.SQLITE_FUNCTION &&
-        /^(min|max|avg|count|sum|total|row_number|rank|dense_rank|like|coalesce|ifnull|round|upper|lower|length|substr|abs|trim|ltrim|rtrim|replace|group_concat)$/i.test(
+        /^(min|max|avg|count|sum|total|row_number|rank|dense_rank|like|coalesce|ifnull|round|upper|lower|length|substr|abs|trim|ltrim|rtrim|replace|group_concat|instr|nullif|iif|lag|lead|ntile|first_value|last_value)$/i.test(
           field,
         )
       )
@@ -51,10 +51,10 @@ function evaluate(code, task, extra) {
         return C.SQLITE_OK
       return C.SQLITE_DENY
     })
-    if (!code.replace(/--[^\n]*/g, '').trim()) throw Error('Додай SQL-запит під коментарем.')
+    if (!stripComments(code)) throw Error('Додай SQL-запит під коментарем.')
     if (task.transaction) return transaction(db, code)
     const query = db.prepare(code)
-    if (code.slice(query.sourceSQL.length).trim()) throw Error('Тренажер виконує один запит за раз.')
+    if (stripComments(code.slice(query.sourceSQL.length))) throw Error('Тренажер виконує один запит за раз.')
     let result = query
     if (task.write) {
       query.run()

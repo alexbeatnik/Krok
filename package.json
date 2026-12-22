@@ -1,7 +1,7 @@
 {
   "name": "krok",
   "productName": "Крок",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Український тренажер TypeScript, Playwright, Git, SQL та CI",
   "private": true,
   "type": "module",

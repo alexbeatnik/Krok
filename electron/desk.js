@@ -32,6 +32,7 @@ export class Desk {
   reset() {
     this.items = [{ id: 1, title: 'Демо', done: false }]
     this.next = 2
+    this.exports = []
   }
   async serve(req, res) {
     const prefix = new URL(this.base).pathname
@@ -63,7 +64,7 @@ export class Desk {
       )
       return
     }
-    const match = resource.match(/^issues(?:\/(\d+))?$/)
+    const match = resource.match(/^(issues|exports)(?:\/(\d+))?$/)
     const reply = (n, data) => {
       res.writeHead(n, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(data))
@@ -86,8 +87,9 @@ export class Desk {
     }
     if (!data || typeof data !== 'object' || Array.isArray(data))
       return reply(400, { error: 'object required' })
-    const issue = this.items.find((i) => i.id === Number(match[1]))
-    if (match[1] && !issue) return reply(404, { error: 'not found' })
+    if (match[1] === 'exports') return this.serveExport(req.method, match[2], reply)
+    const issue = this.items.find((i) => i.id === Number(match[2]))
+    if (match[2] && !issue) return reply(404, { error: 'not found' })
     if (req.method === 'GET') return reply(200, issue || this.items)
     if (req.method === 'POST' && !issue) {
       if (typeof data.title !== 'string' || !data.title.trim()) return reply(422, { error: 'title required' })
@@ -107,13 +109,27 @@ export class Desk {
     }
     reply(405, { error: 'method' })
   }
+  // The report is prepared in the background. Every read moves it one stage further,
+  // so an exercise sees the same sequence on a fast and on a slow computer.
+  serveExport(method, id, reply) {
+    if (method === 'POST' && !id) {
+      const job = { id: this.exports.length + 1, rows: this.items.length, reads: 0 }
+      this.exports.push(job)
+      return reply(202, { id: job.id, state: 'queued' })
+    }
+    if (method !== 'GET' || !id) return reply(405, { error: 'method' })
+    const job = this.exports.find((x) => x.id === Number(id))
+    if (!job) return reply(404, { error: 'not found' })
+    const state = ['queued', 'running', 'ready'][Math.min(job.reads++, 2)]
+    reply(200, { id: job.id, state, rows: state === 'ready' ? job.rows : null })
+  }
   async send(method, path, data) {
     if (
       !['get', 'post', 'patch', 'delete'].includes(method) ||
       typeof path !== 'string' ||
-      !/^\/issues(\/\d+)?$/.test(path)
+      !/^\/(issues|exports)(\/\d+)?$/.test(path)
     )
-      throw Error('Доступні лише методи навчального API /issues та /issues/{id}.')
+      throw Error('Доступні лише методи навчального API /issues, /issues/{id}, /exports та /exports/{id}.')
     // The VM serializes an absent argument in its message array as null.
     // GET and DELETE have no request body in the Desk API.
     const options = method === 'get' || method === 'delete' ? {} : { data }

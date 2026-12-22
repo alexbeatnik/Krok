@@ -6,6 +6,14 @@ import { getQuickJS } from 'quickjs-emscripten'
 import { parentPort } from 'node:worker_threads'
 import { isDeepStrictEqual } from 'node:util'
 const json = (v) => JSON.stringify(v) ?? 'undefined'
+const explain = (message) =>
+  /interrupt/i.test(message)
+    ? 'Час вичерпано. Перевір умову виходу з циклу.'
+    : /InternalError: (out of memory|string too long)/.test(message)
+      ? 'Пам’ять вичерпано. Перевір умову виходу з циклу та кількість даних.'
+      : /InternalError: stack overflow|Maximum call stack/.test(message)
+        ? 'Забагато вкладених викликів. Перевір умову зупинки рекурсії.'
+        : message
 let respond
 const call = (msg) =>
   new Promise((resolve, reject) => {
@@ -31,14 +39,16 @@ export async function execute({ code, task, check, selectors = [], actions = [],
     failure = '',
     steps = 0
   expose('__compare', (h, equal) => {
-    const [method, actual, want, phase, soft] = JSON.parse(vm.getString(h))
+    const [method, actual, want, phase, soft, neg, poll] = JSON.parse(vm.getString(h))
     const match = (got, v) =>
       v && typeof v === 'object'
         ? !!got &&
           typeof got === 'object' &&
+          Array.isArray(got) === Array.isArray(v) &&
+          (!Array.isArray(v) || got.length === v.length) &&
           Object.keys(v).every((k) => Object.hasOwn(got, k) && match(got[k], v[k]))
         : isDeepStrictEqual(got, v)
-    const ok =
+    const matched =
       method === 'toBe'
         ? vm.dump(equal)
         : method === 'toContain'
@@ -48,6 +58,7 @@ export async function execute({ code, task, check, selectors = [], actions = [],
             : method === 'toMatchObject'
               ? match(actual, want)
               : isDeepStrictEqual(actual, want)
+    const ok = matched !== !!neg
     if (ok && ++steps < 60)
       parentPort.postMessage({
         assertion: {
@@ -55,8 +66,16 @@ export async function execute({ code, task, check, selectors = [], actions = [],
           actual,
           phase,
           soft,
+          neg: !!neg,
+          poll: !!poll,
           want,
-          label: phase + ' · ' + method + '(' + json(want) + ')',
+          label:
+            phase +
+            ' · ' +
+            (poll && method !== 'toPass' ? 'poll · ' : '') +
+            (neg ? 'not.' : '') +
+            method +
+            (method === 'toPass' ? '' : '(' + json(want) + ')'),
         },
       })
     return ok ? vm.true : vm.false
@@ -105,6 +124,7 @@ export async function execute({ code, task, check, selectors = [], actions = [],
     '\n' +
     tests.map(([expr]) => '__answer(JSON.stringify(await (' + expr + ')) ?? "undefined");').join('\n') +
     '\n})().then(()=>__finish(""),e=>__finish(String(e)))'
+  let outcome
   try {
     vm.unwrapResult(vm.evalCode(program)).dispose()
     while (!finished || queue.length) {
@@ -136,17 +156,21 @@ export async function execute({ code, task, check, selectors = [], actions = [],
       } catch {}
       return { label: expr, want: json(want), got: results[i] ?? 'undefined', ok }
     })
-    return { logs, rows }
+    outcome = { logs, rows }
   } catch (e) {
-    return {
-      logs,
-      error: /interrupt/i.test(e.message) ? 'Час вичерпано. Перевір умову виходу з циклу.' : e.message,
-    }
+    outcome = { logs, error: explain(e.message) }
   } finally {
     if (task.site) parentPort.off('message', routing)
-    for (const [p] of queue) p.dispose()
-    vm.dispose()
+    // QuickJS aborts instead of freeing a context that ran out of memory inside a generator.
+    // Keep the learner's result and ask for a new worker, because the leaked heap stays allocated.
+    try {
+      for (const [p] of queue) p.dispose()
+      vm.dispose()
+    } catch {
+      outcome.broken = true
+    }
   }
+  return outcome
 }
 parentPort?.on('message', async (msg) => {
   if (msg.route) return

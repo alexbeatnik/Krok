@@ -99,6 +99,8 @@ export const checks = [
   'toHaveScreenshot',
   'toHaveCount',
   'toHaveAttribute',
+  'toHaveAccessibleName',
+  'toHaveAccessibleDescription',
 ]
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 export class Lab {
@@ -186,6 +188,16 @@ export class Lab {
     return l
   }
   async command([path, method, args, neg, phase = 'test'], speed, transform) {
+    if (path === 'timer' && method === 'wait') return delay(Math.min(Math.max(Number(args[0]) || 0, 0), 1000))
+    if (path === 'keyboard' && method === 'press') {
+      if (typeof args[0] !== 'string' || !args[0]) throw Error('Передай назву клавіші, наприклад "Tab".')
+      const label = 'keyboard.press · ' + args[0]
+      this.win.webContents.send('step', label)
+      if (speed) await delay(speed)
+      await this.page.keyboard.press(args[0])
+      this.trace.push({ phase, method: 'keyboard', args, ids: [], neg: false, label })
+      return
+    }
     if (path === 'page' && this.site === 'studio') {
       const result = await this.studio.pageCommand(this.page, method, args)
       const label = method + ' · ' + JSON.stringify(result)

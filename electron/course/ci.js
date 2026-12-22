@@ -393,3 +393,84 @@ exercise(
   '    needs: [types, discovery]',
   '    # TODO',
 )
+const shards = '    strategy:\n      fail-fast: false\n      matrix:\n        shard: [1, 2, 3, 4]'
+const shard = '$' + '{{ matrix.shard }}'
+const blob =
+  '      - uses: actions/upload-artifact@v5\n        if: "!cancelled()"\n        with:\n          name: blob-report-' +
+  shard +
+  '\n          path: blob-report\n          retention-days: 1'
+const shardSteps = [
+  checkout,
+  setup,
+  install,
+  browsers,
+  run + ' --reporter=blob --shard=' + shard + '/4',
+  blob,
+]
+const mergeCommand = '      - run: npx playwright merge-reports --reporter html ./all-blob-reports'
+const merge =
+  '\n  report:\n    needs: e2e\n    if: "!cancelled()"\n    runs-on: ubuntu-latest\n    steps:\n' +
+  [
+    checkout,
+    setup,
+    install,
+    '      - uses: actions/download-artifact@v5\n        with:\n          path: all-blob-reports\n          pattern: blob-report-*\n          merge-multiple: true',
+    mergeCommand,
+  ].join('\n')
+const global = (text) => workflow().replace('jobs:\n', text + '\njobs:\n')
+const permissions = 'permissions:\n  contents: read'
+const concurrency = 'concurrency:\n  group: tests-$' + '{{ github.ref }}\n  cancel-in-progress: true'
+chapter(
+  'Шарди, права та зайві запуски',
+  'Розділи довгий набір між машинами й збери один звіт.',
+  'layers',
+  'Коли тести йдуть пів години, результат приходить запізно. Набір можна розділити на частини, або шарди, і виконати на кількох машинах. Паралельно обмеж права workflow і скасовуй запуски, які вже нікому не потрібні.',
+  workflow(shardSteps, shards),
+  [
+    '--shard=2/4 виконує другу чверть тестів. Матриця створює окрему машину для кожного номера. Знаменник має дорівнювати кількості значень у матриці, інакше частина тестів не запуститься.',
+    'Кожен шард бачить лише свої результати. Репортер blob зберігає їх у blob-report. Артефактам потрібні різні назви, тому номер шарда додають до name.',
+    'Окрема job чекає на всі шарди через needs, завантажує архіви й об’єднує їх командою npx playwright merge-reports.',
+    'permissions на верхньому рівні задає права токена GITHUB_TOKEN. Для тестів достатньо читання коду. concurrency об’єднує запуски у групу. З cancel-in-progress новий запуск скасовує попередній у тій самій групі.',
+  ],
+  'Скасування зручне для pull request. Для розгортання воно небезпечне, бо може перервати роботу посередині.',
+)
+exercise(
+  'Мінімальні права',
+  'На верхньому рівні workflow задай permissions, де contents має значення read.',
+  'Блок permissions стоїть поруч з on і jobs. Усі права, яких немає в переліку, буде вимкнено.',
+  global(permissions),
+  permissions,
+  '# TODO',
+)
+exercise(
+  'Скасувати застарілий запуск',
+  'У concurrency увімкни cancel-in-progress, щоб новий пуш скасовував попередній запуск цієї ж гілки.',
+  'Ключ приймає логічне значення без лапок. Група з github.ref не дає різним гілкам скасовувати одна одну.',
+  global(concurrency),
+  'cancel-in-progress: true',
+  '# TODO',
+)
+exercise(
+  'Чотири машини',
+  'Додай у матрицю shard значення від 1 до 4.',
+  'Запиши чотири числа у квадратних дужках. Нумерація шардів починається з одиниці.',
+  workflow(shardSteps, shards),
+  '[1, 2, 3, 4]',
+  '[1]',
+)
+exercise(
+  'Своя частина тестів',
+  'У команді запуску заміни сталий номер шарда на вираз matrix.shard. Знаменник 4 залиш.',
+  'Зараз усі чотири машини виконують ту саму першу чверть. Вираз GitHub Actions пиши в подвійних фігурних дужках з доларом.',
+  workflow(shardSteps, shards),
+  '--shard=' + shard + '/4',
+  '--shard=1/4',
+)
+exercise(
+  'Один звіт',
+  'Заверши job report. Додай останній крок, що об’єднує архіви з ./all-blob-reports у звіт html через npx playwright merge-reports.',
+  'Формат передай через --reporter html, шлях до папки постав наприкінці. Умова !cancelled() дозволяє зібрати звіт і після падіння тестів.',
+  workflow(shardSteps, shards) + merge,
+  mergeCommand,
+  '      # TODO',
+)

@@ -26,7 +26,8 @@ export function projectRows(task, trace, code, items) {
         i >= pos &&
         a.method === v.method &&
         (!v.soft || a.soft) &&
-        (v.neg === undefined || v.neg === a.neg) &&
+        (!v.poll || a.poll) &&
+        !!v.neg === !!a.neg &&
         (v.want === undefined || isDeepStrictEqual(v.want, a.want)) &&
         (!v.phase || a.phase === v.phase) &&
         (!v.mode || v.mode === a.mode) &&

@@ -37,6 +37,7 @@ const service = ts.createLanguageService({
   readDirectory: () => [],
 })
 const declarations = `
+interface Keyboard {press(key:string):Promise<void>}
 interface Find {
  getByRole(role:string, options?:{name?:string,exact?:boolean}):Loc
  getByText(text:string, options?:{exact?:boolean}):Loc
@@ -62,8 +63,9 @@ interface Checks {
  toHaveValue(s:string):Promise<void>;toHaveAttribute(name:string,value:string):Promise<void>
  toBeVisible():Promise<void>;toBeHidden():Promise<void>;toBeEnabled():Promise<void>;toBeDisabled():Promise<void>
  toBeChecked():Promise<void>;toBeFocused():Promise<void>
+ toHaveAccessibleName(name:string):Promise<void>;toHaveAccessibleDescription(text:string):Promise<void>
 }
-declare const page:Find
+declare const page:Find & {keyboard:Keyboard}
 declare function expect(l:Loc):Checks
 `
 export function compile(code, pw) {

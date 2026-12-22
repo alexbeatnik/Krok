@@ -5,7 +5,7 @@
  * @param {string} source A marked block is replaced with a gap in the editor.
  * @param {[string, unknown][]} tests Each expression is awaited by the exercise runner.
  */
-function practice(title, goal, why, source, tests) {
+export function practice(title, goal, why, source, tests) {
   const starter = source.replace(/«[\s\S]*?»/g, '/* TODO */')
   return { title, goal, why, starter, solution: source.replace(/[«»]/g, ''), tests }
 }

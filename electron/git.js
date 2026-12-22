@@ -31,8 +31,22 @@ const forms = [
   /^cherry-pick feature$/,
   /^log --oneline --graph --all$/,
   /^stash (push( -u)?|list|pop)$/,
-  /^commit -m "[\p{L}\d ._:!?\/-]{1,72}"$/u,
+  /^commit( --amend)? -m "[\p{L}\d ._:!?\/-]{1,72}"$/u,
+  /^commit --amend( --no-edit)?$/,
+  /^revert( --no-edit)? HEAD$/,
+  /^reset( --soft| --mixed| --hard)? HEAD(~1?|\^)$/,
+  /^restore README\.md$/,
+  /^tag( v\d+(\.\d+){0,2})?$/,
+  /^tag -a v\d+(\.\d+){0,2} -m "[\p{L}\d ._:!?\/-]{1,72}"$/u,
+  /^blame README\.md$/,
+  /^log( --oneline)? v1\.0\.\.(HEAD|main)$/,
+  /^log( --oneline)? -S( ?\w{1,24}| "\w{1,24}")$/,
+  /^log( --oneline)? -- README\.md$/,
+  /^diff( --stat| --name-only)? v1\.0( HEAD| main)?$/,
 ]
+// Quoted text is one argument, exactly as in a shell.
+const words = (text) =>
+  [...text.matchAll(/"([^"]*)"|\S+/g)].map(([word, quoted]) => (quoted === undefined ? word : quoted))
 function parse(code) {
   const lines = code
     .split('\n')
@@ -57,9 +71,34 @@ function parse(code) {
           line +
           '». Тут можна виконувати локальні команди з уроків Git. Вводь кожну з нового рядка.',
       )
-    return rest.startsWith('commit') ? ['commit', '-m', rest.slice(11, -1)] : rest.split(' ')
+    return words(rest)
   })
 }
+// Show what the learner typed and what Git answered, without the internal flags and paths.
+function gitFailure(args, error, logs) {
+  const reply = [error.stdout, error.stderr]
+    .map((text) => text?.trim())
+    .filter(Boolean)
+    .join('\n')
+  return Error(
+    [
+      ...logs,
+      '$ git ' + args.join(' '),
+      error.killed
+        ? 'Git не відповів вчасно. Запусти команди ще раз.'
+        : reply || 'Git завершився з помилкою.',
+    ].join('\n'),
+  )
+}
+// Different spellings of the same request.
+const canonical = (args) =>
+  args
+    .join(' ')
+    .replace(/^status -s$/, 'status --short')
+    .replace(/^diff --staged/, 'diff --cached')
+    .replace(/^show --stat$/, 'show --stat HEAD')
+    .replace(/^(log .*)-S (\S+)$/, '$1-S$2')
+    .replace(/^(log --oneline v1\.0\.\.)main$/, '$1HEAD')
 async function simulate(commands, task, files) {
   if (!executable)
     throw Error('Не знайдено Git. На macOS встанови Command Line Tools командою xcode-select --install.')
@@ -122,6 +161,14 @@ async function simulate(commands, task, files) {
         if (e.code !== 1 || !(await git('ls-files', '-u'))) throw e
       }
       if (task.files) await file('README.md', files['README.md'].trimEnd())
+    } else if (task.history) {
+      await file('test.ts', 'const ready = true;')
+      await git('add', 'test.ts')
+      await git('commit', '-qm', 'Add test')
+      await git('tag', 'v1.0')
+      await file('README.md', 'QA\nDEBUG')
+      await git('commit', '-qam', 'Debug output')
+      await file('api.ts', 'export const version = 1;')
     } else {
       await git('switch', '-c', 'feature')
       await file('api.ts', 'export const version = 1;')
@@ -140,7 +187,7 @@ async function simulate(commands, task, files) {
       try {
         output = await git(...args)
       } catch (error) {
-        if (args[0] !== 'check-ignore' || error.code !== 1) throw error
+        if (args[0] !== 'check-ignore' || error.code !== 1) throw gitFailure(args, error, logs)
         output = 'Файл не ігнорується.'
       }
       logs.push('$ git ' + args.join(' ') + '\n' + output)
@@ -161,6 +208,11 @@ async function simulate(commands, task, files) {
         await git('diff', '--cached'),
         await git('diff'),
         await git('ls-files', '-u'),
+        await git(
+          'for-each-ref',
+          '--format=%(refname) %(objecttype) %(objectname) %(contents:subject)',
+          'refs/tags',
+        ),
       ].join('\n'),
     }
   } finally {
@@ -175,15 +227,11 @@ export async function runGit(task, code, check) {
     const target = parse(task.solution),
       expected = await simulate(target, task, task.answers)
     rows.push({ label: 'Стан гілки, індексу, коміту та робочої папки', ok: out.state === expected.state })
-    const last = target.at(-1).join(' ')
+    const last = canonical(target.at(-1))
     if (['read', 'log'].includes(task.mode))
       rows.push({
         label: 'Потрібний перегляд Git',
-        ok: commands.some(
-          (x) =>
-            x.join(' ').replace('status -s', 'status --short').replace('diff --staged', 'diff --cached') ===
-            last,
-        ),
+        ok: commands.some((x) => canonical(x) === last),
       })
     if (task.ignore)
       rows.push({

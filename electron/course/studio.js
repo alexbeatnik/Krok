@@ -2,18 +2,28 @@ const role = 'await page.getByRole("button", { name: "Увійти" }).click();'
 const upload = 'await page.getByLabel("Список замовлень").setInputFiles("demo.csv");'
 const pay = 'await page.getByRole("button", { name: "Сплатити" }).click();'
 const capture = 'await expect(page.getByTestId("ticket")).toHaveScreenshot("paid.png");'
-const step = (method, id, arg) => ({
+export const step = (method, id, arg) => ({
   method,
   id,
   arg,
   neg: false,
   explain: [method, id, arg].filter(Boolean).join(' · '),
 })
-const test = (title, goal, why, body, verify) => {
+/**
+ * @param {string} title
+ * @param {string} goal
+ * @param {string} why
+ * @param {string} body
+ * @param {object[]} verify
+ * @param {string} [fixtures] Names the test takes from its context.
+ */
+export const test = (title, goal, why, body, verify, fixtures = 'page') => {
   const build = (content) =>
     'import { test, expect } from "@playwright/test";\n\ntest("' +
     title +
-    '", async ({ page }) => {\n  ' +
+    '", async ({ ' +
+    fixtures +
+    ' }) => {\n  ' +
     content.replaceAll('\n', '\n  ') +
     '\n});'
   const solution = build(body)

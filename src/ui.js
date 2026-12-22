@@ -7,6 +7,7 @@ import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { Database } from 'lucide'
 import { basicSetup } from 'codemirror'
 import { EditorView, keymap } from '@codemirror/view'
+import { Prec } from '@codemirror/state'
 import { indentWithTab } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -393,7 +394,9 @@ function progress() {
     '<section class="dashboard progress"><h1>Мій прогрес</h1><div class="overview"><div class="panel stats"><h2>' +
     icon(Trophy, 25) +
     ' Виконано ' +
-    (n === 1 ? '1 вправу' : exercises(n)) +
+    n +
+    ' ' +
+    decl(n, 'вправу', 'вправи', 'вправ') +
     '</h2>' +
     Object.keys(courses)
       .map((t) => {
@@ -468,6 +471,8 @@ function editor() {
             : task.track === 'git'
               ? StreamLanguage.define(shell)
               : javascript({ typescript: true }),
+      // basicSetup binds Mod-Enter to a blank line. Here it only runs the code, see the document handler.
+      Prec.highest(keymap.of(['Mod-Enter', 'Ctrl-Enter'].map((key) => ({ key, run: () => true })))),
       keymap.of([indentWithTab]),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ 'aria-label': 'Код вправи', spellcheck: 'false' }),
@@ -657,6 +662,7 @@ function lesson() {
           board: 'Мої справи',
           desk: 'Desk · API',
           studio: 'Кабінет',
+          booking: 'Переговорна',
           profile: 'Мій профіль',
         }[t.site] +
         btn('resetSite', icon(RefreshCw, 16), 'square', 'Оновити сайт') +
@@ -843,6 +849,8 @@ async function execute(check) {
   busy = false
   $$('.workspace button,.workbar button,#theme').forEach((b) => (b.disabled = false))
   if (task !== t || JSON.stringify(getCode()) !== JSON.stringify(code)) {
+    // Back navigation can open another exercise while the browser is still busy with this one.
+    if (task !== t) syncLab(true)
     if (task) output()
     return
   }
@@ -994,7 +1002,9 @@ async function reference() {
     toc.innerHTML =
       '<small>' +
       found.length +
-      ' матеріалів</small>' +
+      ' ' +
+      decl(found.length, 'матеріал', 'матеріали', 'матеріалів') +
+      '</small>' +
       found
         .map(
           (d, i) =>

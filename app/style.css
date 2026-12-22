@@ -704,6 +704,9 @@ aside {
   padding: 16px;
   background: var(--mint);
 }
+.assignment {
+  margin-top: 18px;
+}
 .assignment b {
   display: flex;
   align-items: center;

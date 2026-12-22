@@ -79,7 +79,10 @@ function run(task, code, check, speed) {
       resolve(r)
     }
     async function onMessage(msg) {
-      if (msg.done) return finish(msg.done)
+      if (msg.done) {
+        const { broken, ...result } = msg.done
+        return finish(result, broken)
+      }
       if (msg.patch) {
         const [id, ...args] = msg.patch
         callbacks.get(id)?.(...args)

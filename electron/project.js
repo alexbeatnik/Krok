@@ -9,6 +9,7 @@ interface Client {
 }
 interface Route {fetch():Promise<ApiResponse>;fulfill(o:{response?:ApiResponse,status?:number,json:unknown}):Promise<void>;abort():Promise<void>;continue():Promise<void>}
 interface BrowserPage extends Find {
+  keyboard:Keyboard
   context():{storageState():Promise<{cookies:unknown[],origins:{origin:string,localStorage:{name:string,value:string}[]}[]}>}
   waitForEvent(event:'download'):Promise<{suggestedFilename():string}>
   goto(url:string):Promise<void>
@@ -30,12 +31,17 @@ interface Runner<T={}> {
  describe(name:string,fn:()=>void):void
  extend<U>(fixtures:{[K in keyof U]:(context:Context & T,use:(value:U[K])=>Promise<void>)=>Promise<void>}):Runner<T & U>
 }
-interface Matchers {toBe(expected:unknown):void;toEqual(expected:unknown):void;toContain(expected:unknown):void;toHaveLength(n:number):void;toMatchObject(o:object):void}
+interface PlainMatchers {toBe(expected:unknown):void;toEqual(expected:unknown):void;toContain(expected:unknown):void;toHaveLength(n:number):void;toMatchObject(o:object):void}
+interface Matchers extends PlainMatchers {not:PlainMatchers}
+type Waiting<T>={[K in keyof T]:T[K] extends (...a:infer A)=>void?(...a:A)=>Promise<void>:never}
+interface Retry {timeout?:number;intervals?:number[]}
 interface Assertions {
  (l:BrowserPage):{toHaveURL(url:string):Promise<void>;toHaveTitle(title:string):Promise<void>} & Matchers
  (l:Loc):Checks & Matchers
+ (fn:()=>unknown):{toPass(options?:Retry):Promise<void>} & Matchers
  (x:unknown):Matchers
  soft:Assertions
+ poll(read:()=>unknown,options?:Retry & {message?:string}):Waiting<PlainMatchers> & {not:Waiting<PlainMatchers>}
 }
 declare module '@playwright/test' {
  export function defineConfig(options:{

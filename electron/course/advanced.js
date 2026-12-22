@@ -778,9 +778,9 @@ drill(
 )
 drill(
   'Карта кодів',
-  'Перевір через satisfies, що обидва ключі Status мають числові значення. Поверни код за ключем.',
+  'Запиши codes: ok — 200, fail — 500. Перевір через satisfies, що кожен ключ Status має числове значення.',
   'Record<Status, number> вимагає кожен ключ Status. Спробуй тимчасово пропустити fail.',
-  'type Status = "ok" | "fail";\nconst codes = {ok:200, fail:500} «satisfies Record<Status, number>»;\nfunction solve(s: keyof typeof codes) { return codes[s]; }',
+  'type Status = "ok" | "fail";\nconst codes = «{ok:200, fail:500} satisfies Record<Status, number>»;\nfunction solve(s: Status) { return codes[s]; }',
   'ok',
   200,
   'fail',
